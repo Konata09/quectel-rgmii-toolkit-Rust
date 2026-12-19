@@ -281,7 +281,7 @@ pub fn sync_rndis_network(raw: &str, ipv4: &str) {
     let has_single_cidr =
         current_v4.lines().filter(|l| l.contains(" inet ")).count() == 1 && current_v4.contains(&cidr);
     let v4_route = run_quiet("ip", &["-4", "route", "show", "default", "dev", &iface]);
-    let v4_ok = has_single_cidr && v4_route.contains("metric 101") && *LAST_RNDIS_SYNC.lock().unwrap() == cidr;
+    let v4_ok = has_single_cidr && v4_route.contains("metric 200") && *LAST_RNDIS_SYNC.lock().unwrap() == cidr;
 
     if !v4_ok {
         let octets = addr.octets();
@@ -295,12 +295,12 @@ pub fn sync_rndis_network(raw: &str, ipv4: &str) {
         run_status_quiet("ip", &["addr", "add", &cidr, "dev", &iface]);
         run_status_quiet(
             "ip",
-            &["route", "replace", "default", "via", &gw4, "dev", &iface, "metric", "101"],
+            &["route", "replace", "default", "via", &gw4, "dev", &iface, "metric", "200"],
         );
         *LAST_RNDIS_SYNC.lock().unwrap() = cidr.clone();
     }
 
-    // Ensure IPv6 SLAAC + permanent L3 M-RNDIS gateway neighbor & metric-101 route
+    // Ensure IPv6 SLAAC + permanent L3 M-RNDIS gateway neighbor & metric-200 route
     let sysctl_base = format!("/proc/sys/net/ipv6/conf/{iface}");
     let _ = std::fs::write(format!("{sysctl_base}/disable_ipv6"), "0");
     let _ = std::fs::write(format!("{sysctl_base}/accept_ra"), "1");
@@ -313,7 +313,7 @@ pub fn sync_rndis_network(raw: &str, ipv4: &str) {
     let v6_ok = v4_ok
         && !v6_addr.trim().is_empty()
         && v6_route.contains("default via fe80::1")
-        && v6_route.contains("metric 101")
+        && v6_route.contains("metric 200")
         && v6_neigh.contains("fe80::1")
         && v6_neigh.contains("PERMANENT");
 
@@ -358,7 +358,7 @@ pub fn sync_rndis_network(raw: &str, ipv4: &str) {
                 "dev",
                 &iface,
                 "metric",
-                "101",
+                "200",
             ],
         );
     }
